@@ -44,3 +44,13 @@ def load_frames(path: str | Path) -> list[dict]:
     if isinstance(data, dict) and "frames" in data:
         data = data["frames"]
     return data
+
+
+def load_fps(path: str | Path, default: float = 30.0) -> float:
+    """fps stored in a keypoint JSON written by ``extract`` (else ``default``)."""
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, json.JSONDecodeError):
+        return default
+    fps = data.get("fps") if isinstance(data, dict) else None
+    return float(fps) if isinstance(fps, (int, float)) and fps > 0 else default
