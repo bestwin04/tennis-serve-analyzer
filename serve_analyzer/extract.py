@@ -65,9 +65,10 @@ def extract_video(video_path: str, out_json: str, model_path: str | None = None)
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             result = landmarker.detect_for_video(image, int(i * 1000 / fps))
             i += 1
-            if result.pose_landmarks:
-                frames.append(landmarks_to_frame(result.pose_landmarks[0]))
+            # keep None for undetected frames so indices stay aligned with video frames
+            frames.append(landmarks_to_frame(result.pose_landmarks[0]) if result.pose_landmarks else None)
     cap.release()
     Path(out_json).write_text(json.dumps({"fps": fps, "frames": frames}))
-    print(f"pose found in {len(frames)}/{total} frames (video fps={fps:.1f})")
-    return len(frames)
+    found = sum(f is not None for f in frames)
+    print(f"pose found in {found}/{total} frames (video fps={fps:.1f})")
+    return found

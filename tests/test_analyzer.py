@@ -72,3 +72,45 @@ def test_bad_hand():
 def test_non_list_input():
     with pytest.raises(InvalidPoseData):
         analyze_serve("nope")
+
+
+# --- real-footage regressions ---
+def _shift_scale(frames, dy=0.0, scale=1.0):
+    return [{k: [v[0] * scale, v[1] * scale + dy] for k, v in f.items()} for f in frames]
+
+def test_heights_invariant_to_camera_tilt_and_zoom():
+    base = analyze_serve(make_serve())["metrics"]
+    moved = analyze_serve(_shift_scale(make_serve(), dy=0.3, scale=0.6))["metrics"]
+    assert moved["contact_height_ratio"] == pytest.approx(base["contact_height_ratio"], abs=0.01)
+    assert moved["toss_height_ratio"] == pytest.approx(base["toss_height_ratio"], abs=0.01)
+
+def test_clip_ending_before_contact_is_rejected():
+    # a clip that stops before the arm goes overhead must not produce a confident score
+    with pytest.raises(InvalidPoseData, match="no overhead contact"):
+        analyze_serve(make_serve(n_frames=60)[:22])
+
+def test_slowmo_scales_timing_but_not_angles():
+    a = analyze_serve(make_serve(), slowmo=1)["metrics"]
+    b = analyze_serve(make_serve(), slowmo=10)["metrics"]
+    assert b["trophy_to_contact_s"] == pytest.approx(a["trophy_to_contact_s"] / 10, rel=0.02)
+    assert b["knee_bend_deg"] == a["knee_bend_deg"]
+
+@pytest.mark.parametrize("bad", [0, -2])
+def test_invalid_slowmo(bad):
+    with pytest.raises(InvalidPoseData):
+        analyze_serve(make_serve(), slowmo=bad)
+
+def test_missing_frames_are_skipped_and_indices_map_back():
+    frames = make_serve()
+    clean = analyze_serve(frames)["phases"]
+    gappy = list(frames)
+    for i in (2, 5, 6):
+        gappy[i] = None
+    r = analyze_serve(gappy)
+    assert r["frames_used"] == len(frames) - 3 and r["frames_total"] == len(frames)
+    assert abs(r["phases"]["contact"] - clean["contact"]) <= 1  # indices refer to the original video
+
+def test_too_many_missing_frames_rejected():
+    frames = [None] * 55 + make_serve()[:5]
+    with pytest.raises(InvalidPoseData):
+        analyze_serve(frames)

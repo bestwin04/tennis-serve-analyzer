@@ -7,16 +7,16 @@ from .metrics import Metrics
 
 # metric -> (low, high, tolerance, label, advice_if_low, advice_if_high)
 RUBRIC = {
-    "knee_bend_deg": (105.0, 140.0, 30.0, "Knee bend",
+    "knee_bend_deg": (105.0, 150.0, 30.0, "Knee bend",
                       "Bend the knees less aggressively; excessive flexion costs timing.",
                       "Bend your knees more at the trophy position to load the legs."),
     "elbow_extension_deg": (165.0, 180.0, 40.0, "Elbow extension at contact",
                             "Reach up and extend the arm fully at contact.",
                             "Elbow is fully extended: good."),
-    "contact_height_ratio": (1.30, 1.60, 0.30, "Contact height",
+    "contact_height_ratio": (1.30, 1.65, 0.30, "Contact height",
                              "Make contact higher: extend through the legs and reach up.",
                              "Contact point is unusually high; check tracking quality."),
-    "toss_height_ratio": (1.25, 1.70, 0.35, "Toss height",
+    "toss_height_ratio": (1.25, 1.75, 0.35, "Toss height",
                           "Toss is low; raise the toss arm higher.",
                           "Toss is very high; it may hurt timing."),
     "toss_to_contact_s": (0.20, 0.60, 0.25, "Toss-to-contact time",
