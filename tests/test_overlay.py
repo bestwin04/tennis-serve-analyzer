@@ -39,3 +39,15 @@ def test_overlay_cli_error_returns_2(tmp_path):
     kp = tmp_path / "kp.json"
     kp.write_text(json.dumps({"fps": 25, "frames": make_serve()}))
     assert main(["overlay", str(tmp_path / "nope.mp4"), str(kp), str(tmp_path / "o.mp4")]) == 2
+
+
+def test_overlay_and_analyze_agree_on_phases(tmp_path):
+    from serve_analyzer.overlay import render_overlay
+    from serve_analyzer.analyzer import analyze_serve
+    frames = make_serve(n_frames=80)
+    vid, kp = tmp_path / "in.mp4", tmp_path / "kp.json"
+    _make_video(vid, 80)
+    kp.write_text(json.dumps({"fps": 25, "frames": frames}))
+    msg = render_overlay(str(vid), str(kp), str(tmp_path / "o.mp4"), slowmo=4)
+    ph = analyze_serve(frames, fps=25, slowmo=4)["phases"]
+    assert f"trophy={ph['trophy']}" in msg and f"contact={ph['contact']}" in msg

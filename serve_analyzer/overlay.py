@@ -5,9 +5,10 @@ import json
 from pathlib import Path
 
 from .analyzer import analyze_serve
+from .cleaning import clean_keypoints
 
 BONES = [("shoulder", "elbow"), ("elbow", "wrist"), ("hip", "knee"), ("knee", "ankle"), ("shoulder", "hip")]
-LABELS = {"trophy": "TROPHY", "toss_peak": "TOSS PEAK", "contact": "CONTACT"}
+LABELS = {"trophy": "MAX KNEE BEND", "toss_peak": "TOSS PEAK", "contact": "CONTACT"}
 
 
 def draw_skeleton(img, frame: dict, hit: str):
@@ -27,13 +28,15 @@ def draw_skeleton(img, frame: dict, hit: str):
             cv2.circle(img, (int(p[0] * w), int(p[1] * h)), 5, (255, 255, 255), -1)
 
 
-def render_overlay(video: str, keypoints: str, out: str, hand: str = "right", hold: int = 12) -> str:
+def render_overlay(video: str, keypoints: str, out: str, hand: str = "right", hold: int = 12,
+                   slowmo: float = 1.0) -> str:
     import cv2
     import numpy as np
 
     data = json.loads(Path(keypoints).read_text())
     frames = data["frames"] if isinstance(data, dict) else data
-    report = analyze_serve(frames, hand, data.get("fps", 30.0) if isinstance(data, dict) else 30.0)
+    frames = clean_keypoints(frames)  # draw exactly what the analysis sees
+    report = analyze_serve(frames, hand, data.get("fps", 30.0) if isinstance(data, dict) else 30.0, slowmo, clean=False)
     phases = report["phases"]
 
     cap = cv2.VideoCapture(video)
